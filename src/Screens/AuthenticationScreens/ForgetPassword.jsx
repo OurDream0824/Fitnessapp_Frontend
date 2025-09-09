@@ -9,14 +9,51 @@ import {
   StyleSheet,
   SafeAreaView,
   StatusBar,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { heading, light, medium, normal, regular } from '../../utils/Style';
 import { useNavigation } from '@react-navigation/native';
 import BackButton from '../../Components/Buttons/BackButton';
+import { AuthApi } from '../../Api/AuthApi';
 
 const ForgotPasswordScreen = () => {
   const [email, setEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const navigation = useNavigation();
+
+  const handleSendOTP = async () => {
+    if (!email.trim()) {
+      Alert.alert('Error', 'Please enter your email address');
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      Alert.alert('Error', 'Please enter a valid email address');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await AuthApi.forgotPassword(email);
+      Alert.alert(
+        'Success', 
+        response.message || 'OTP sent to your email successfully',
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('OtpScreen', { email })
+          }
+        ]
+      );
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to send OTP');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -54,10 +91,15 @@ const ForgotPasswordScreen = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.sendButton}
-          onPress={() => navigation.navigate('OtpScreen')}
+          style={[styles.sendButton, isLoading && { opacity: 0.7 }]}
+          onPress={handleSendOTP}
+          disabled={isLoading}
         >
-          <Text style={{ ...regular, color: '#1C1C1E', padding: 4 }}>Send</Text>
+          {isLoading ? (
+            <ActivityIndicator color="#1C1C1E" size="small" />
+          ) : (
+            <Text style={{ ...regular, color: '#1C1C1E', padding: 4 }}>Send</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
